@@ -1,0 +1,5 @@
+Class,TP Count,TP Mean Confidence,FP Count,FP Mean Confidence
+Person,702,0.6738,140,0.4486
+Car,90,0.5794,21,0.3762
+Motorcycle,35,0.5899,7,0.4529
+Bus,25,0.682,6,0.3987

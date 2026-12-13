@@ -1,0 +1,32 @@
+# Dataset - COCO original images and annotations
+dataset/
+
+# Training runs and temporary files
+runs/
+wandb/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE settings
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+
+dataset/
+*.pt
