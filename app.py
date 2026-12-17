@@ -219,10 +219,13 @@ elif page == "Detection":
 
             with st.spinner("Analyzing image..."):
 
-                # Original YOLO detection settings
+                # Temporary detection test
                 results = model.predict(
                     image,
-                    conf=0.25
+                    conf=0.05,
+                    imgsz=640,
+                    iou=0.7,
+                    verbose=True
                 )
 
                 result = results[0]
