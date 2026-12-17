@@ -15,35 +15,104 @@ st.set_page_config(
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-.stApp { background: #0B1220; color: #E5E7EB; }
-.block-container { padding: 2rem 3rem; max-width: 1450px; }
-header {visibility: hidden;}
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
+.stApp {
+    background: #0B1220;
+    color: #E5E7EB;
+}
+
+.block-container {
+    padding: 2rem 3rem;
+    max-width: 1450px;
+}
+
+header {
+    visibility: hidden;
+}
+
 .hero {
     background: linear-gradient(120deg, #142B42, #123E48);
-    padding: 30px; border-radius: 18px;
-    border: 1px solid #24596A; margin-bottom: 25px;
+    padding: 30px;
+    border-radius: 18px;
+    border: 1px solid #24596A;
+    margin-bottom: 25px;
 }
-.hero h1 { color: #FFFFFF; font-size: 36px; font-weight: 800; margin-bottom: 5px; }
-.hero p { color: #9DBAC6; font-size: 15px; }
+
+.hero h1 {
+    color: #FFFFFF;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.hero p {
+    color: #9DBAC6;
+    font-size: 15px;
+}
+
 .metric-card {
-    background: #151F30; border: 1px solid #26364B;
-    border-radius: 14px; padding: 20px; margin-bottom: 15px;
+    background: #151F30;
+    border: 1px solid #26364B;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 15px;
 }
-.metric-label { color: #94A3B8; font-size: 13px; }
-.metric-value { color: #2DD4BF; font-size: 29px; font-weight: 800; margin-top: 8px; }
-.section-title { color: #F1F5F9; font-size: 20px; font-weight: 700; margin: 25px 0 15px 0; }
+
+.metric-label {
+    color: #94A3B8;
+    font-size: 13px;
+}
+
+.metric-value {
+    color: #2DD4BF;
+    font-size: 29px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+.section-title {
+    color: #F1F5F9;
+    font-size: 20px;
+    font-weight: 700;
+    margin: 25px 0 15px 0;
+}
+
 div.stButton > button {
-    background: #0D9488; color: white; border: none;
-    border-radius: 9px; font-weight: 700; height: 45px; width: 100%;
+    background: #0D9488;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 700;
+    height: 45px;
+    width: 100%;
 }
-div.stButton > button:hover { background: #14B8A6; color: white; }
-[data-testid="stSidebar"] { background: #101A2A; }
-[data-testid="stFileUploader"] { background: #151F30; border-radius: 12px; }
-footer {visibility: hidden;}
+
+div.stButton > button:hover {
+    background: #14B8A6;
+    color: white;
+}
+
+[data-testid="stSidebar"] {
+    background: #101A2A;
+}
+
+[data-testid="stFileUploader"] {
+    background: #151F30;
+    border-radius: 12px;
+}
+
+footer {
+    visibility: hidden;
+}
 </style>
 """, unsafe_allow_html=True)
 
+
+# ================= MODEL =================
 
 @st.cache_resource
 def load_model():
@@ -53,6 +122,8 @@ def load_model():
 model = load_model()
 
 
+# ================= ANALYTICS =================
+
 def show_analytics(results_list):
 
     class_counts = {}
@@ -60,6 +131,7 @@ def show_analytics(results_list):
     details = []
 
     for result in results_list:
+
         for box in result.boxes:
 
             class_id = int(box.cls[0])
@@ -85,9 +157,13 @@ def show_analytics(results_list):
     c1, c2 = st.columns(2)
 
     with c1:
-        st.metric("Total Detected Objects", len(details))
+        st.metric(
+            "Total Detected Objects",
+            len(details)
+        )
 
     with c2:
+
         avg_conf = (
             sum(confidences) / len(confidences)
             if confidences else 0
@@ -148,13 +224,17 @@ def show_analytics(results_list):
             st.divider()
 
         if len(details) > 100:
+
             st.caption(
                 "Showing the first 100 detections in the details list."
             )
 
     else:
+
         st.warning("No objects detected.")
 
+
+# ================= SIDEBAR =================
 
 with st.sidebar:
 
@@ -174,6 +254,8 @@ with st.sidebar:
     st.caption("YOLO26s | Computer Vision")
 
 
+# ================= HEADER =================
+
 st.markdown("""
 <div class="hero">
     <h1>🚦 CivicVision</h1>
@@ -182,6 +264,8 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+
+# ================= DASHBOARD =================
 
 if page == "Dashboard":
 
@@ -222,6 +306,7 @@ if page == "Dashboard":
     to detect road users and support intelligent traffic monitoring.
 
     **Detection Categories**
+
     - 🚗 Cars
     - 🏍️ Motorcycles
     - 🚌 Buses
@@ -232,6 +317,8 @@ if page == "Dashboard":
         "Navigate to Detection to analyze an image or video."
     )
 
+
+# ================= DETECTION =================
 
 elif page == "Detection":
 
@@ -246,7 +333,9 @@ elif page == "Detection":
         horizontal=True
     )
 
-    # ================= IMAGE DETECTION =================
+    # ==========================================
+    # IMAGE DETECTION
+    # ==========================================
 
     if input_type == "Image":
 
@@ -307,7 +396,9 @@ elif page == "Detection":
 
                     show_analytics(results)
 
-    # ================= VIDEO DETECTION =================
+    # ==========================================
+    # VIDEO DETECTION
+    # ==========================================
 
     else:
 
@@ -330,8 +421,11 @@ elif page == "Detection":
                 input_path = None
                 output_path = None
                 cap = None
+                writer = None
 
                 try:
+
+                    # Save uploaded video
 
                     with tempfile.NamedTemporaryFile(
                         delete=False,
@@ -358,27 +452,72 @@ elif page == "Detection":
                             cv2.CAP_PROP_FPS
                         )
 
-                        fps = fps if fps and fps > 0 else 25.0
-
-                        width = int(
-                            cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+                        fps = (
+                            fps if fps and fps > 0 else 25.0
                         )
 
-                        height = int(
-                            cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+                        original_width = int(
+                            cap.get(
+                                cv2.CAP_PROP_FRAME_WIDTH
+                            )
+                        )
+
+                        original_height = int(
+                            cap.get(
+                                cv2.CAP_PROP_FRAME_HEIGHT
+                            )
                         )
 
                         total_frames = int(
-                            cap.get(cv2.CAP_PROP_FRAME_COUNT)
+                            cap.get(
+                                cv2.CAP_PROP_FRAME_COUNT
+                            )
                         )
 
-                        if width <= 0 or height <= 0:
+                        if original_width <= 0 or original_height <= 0:
 
                             st.error(
                                 "The uploaded video has invalid dimensions."
                             )
 
                         else:
+
+                            # Resize while preserving aspect ratio
+
+                            scale = min(
+                                640 / original_width,
+                                640 / original_height,
+                                1.0
+                            )
+
+                            width = int(
+                                original_width * scale
+                            )
+
+                            height = int(
+                                original_height * scale
+                            )
+
+                            width = max(
+                                2,
+                                width - width % 2
+                            )
+
+                            height = max(
+                                2,
+                                height - height % 2
+                            )
+
+                            # Reduce output FPS to approximately 12
+
+                            frame_stride = max(
+                                1,
+                                round(fps / 12)
+                            )
+
+                            output_fps = fps / frame_stride
+
+                            # Create output video
 
                             with tempfile.NamedTemporaryFile(
                                 delete=False,
@@ -394,7 +533,7 @@ elif page == "Detection":
                             writer = cv2.VideoWriter(
                                 output_path,
                                 fourcc,
-                                fps,
+                                output_fps,
                                 (width, height)
                             )
 
@@ -407,10 +546,17 @@ elif page == "Detection":
                             else:
 
                                 progress = st.progress(0)
+
                                 status = st.empty()
-                                processed_results = []
-                                frame_index = 0
+
                                 preview = st.empty()
+
+                                processed_results = []
+
+                                frame_index = 0
+                                processed_frames = 0
+
+                                # Process video frames
 
                                 while True:
 
@@ -418,6 +564,20 @@ elif page == "Detection":
 
                                     if not success:
                                         break
+
+                                    frame_index += 1
+
+                                    # Skip frames to reduce video size
+
+                                    if (
+                                        (frame_index - 1) % frame_stride != 0
+                                    ):
+                                        continue
+
+                                    frame = cv2.resize(
+                                        frame,
+                                        (width, height)
+                                    )
 
                                     prediction = model.predict(
                                         frame,
@@ -437,9 +597,9 @@ elif page == "Detection":
                                         prediction
                                     )
 
-                                    frame_index += 1
+                                    processed_frames += 1
 
-                                    if frame_index % 5 == 0:
+                                    if processed_frames % 5 == 0:
 
                                         preview.image(
                                             cv2.cvtColor(
@@ -460,21 +620,21 @@ elif page == "Detection":
                                         )
 
                                     status.write(
-                                        f"Processing frame {frame_index}"
-                                        + (
-                                            f" of {total_frames}"
-                                            if total_frames > 0
-                                            else ""
-                                        )
+                                        f"Processing frame {frame_index} "
+                                        f"of {total_frames}"
                                     )
 
+                                # Release video resources
+
                                 writer.release()
+                                writer = None
+
                                 cap.release()
                                 cap = None
 
                                 progress.progress(1.0)
 
-                                if frame_index == 0:
+                                if processed_frames == 0:
 
                                     st.error(
                                         "No readable frames were found in this video."
@@ -482,33 +642,51 @@ elif page == "Detection":
 
                                 else:
 
-                                    st.success(
-                                        f"Video detection completed! Processed {frame_index} frames."
+                                    # Check output size
+
+                                    output_size = os.path.getsize(
+                                        output_path
                                     )
 
-                                    st.markdown(
-                                        "### Processed Video"
-                                    )
+                                    max_size = 60 * 1024 * 1024
 
-                                    with open(
-                                        output_path,
-                                        "rb"
-                                    ) as video_file:
+                                    if output_size > max_size:
 
-                                        video_bytes = video_file.read()
+                                        st.error(
+                                            "The processed video is still too large. "
+                                            "Please upload a shorter video."
+                                        )
 
-                                    st.video(video_bytes)
+                                    else:
 
-                                    st.download_button(
-                                        "⬇️ Download Processed Video",
-                                        data=video_bytes,
-                                        file_name="civicvision_detected_video.mp4",
-                                        mime="video/mp4"
-                                    )
+                                        st.success(
+                                            f"Video detection completed! "
+                                            f"Processed {processed_frames} frames."
+                                        )
 
-                                    show_analytics(
-                                        processed_results
-                                    )
+                                        st.markdown(
+                                            "### Processed Video"
+                                        )
+
+                                        with open(
+                                            output_path,
+                                            "rb"
+                                        ) as video_file:
+
+                                            video_bytes = video_file.read()
+
+                                        st.video(video_bytes)
+
+                                        st.download_button(
+                                            "⬇️ Download Processed Video",
+                                            data=video_bytes,
+                                            file_name="civicvision_detected_video.mp4",
+                                            mime="video/mp4"
+                                        )
+
+                                        show_analytics(
+                                            processed_results
+                                        )
 
                 except Exception as error:
 
@@ -517,6 +695,9 @@ elif page == "Detection":
                     )
 
                 finally:
+
+                    if writer is not None:
+                        writer.release()
 
                     if cap is not None:
                         cap.release()
