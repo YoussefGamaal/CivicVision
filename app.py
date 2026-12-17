@@ -2,6 +2,7 @@ import streamlit as st
 from ultralytics import YOLO
 from PIL import Image
 import pandas as pd
+import matplotlib.pyplot as plt
 
 st.set_page_config(
     page_title="CivicVision | AI Traffic Intelligence",
@@ -112,6 +113,7 @@ def load_model():
 
 model = load_model()
 
+
 with st.sidebar:
     st.markdown("## 🚦 CivicVision")
     st.caption("AI Traffic Intelligence")
@@ -139,8 +141,10 @@ st.markdown("""
 
 if page == "Dashboard":
 
-    st.markdown('<div class="section-title">System Overview</div>',
-                unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-title">System Overview</div>',
+        unsafe_allow_html=True
+    )
 
     col1, col2, col3 = st.columns(3)
 
@@ -159,8 +163,10 @@ if page == "Dashboard":
             </div>
             """, unsafe_allow_html=True)
 
-    st.markdown('<div class="section-title">About CivicVision</div>',
-                unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-title">About CivicVision</div>',
+        unsafe_allow_html=True
+    )
 
     st.markdown("""
     This platform uses Artificial Intelligence and Computer Vision
@@ -178,8 +184,10 @@ if page == "Dashboard":
 
 elif page == "Detection":
 
-    st.markdown('<div class="section-title">Image Detection</div>',
-                unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-title">Image Detection</div>',
+        unsafe_allow_html=True
+    )
 
     uploaded_file = st.file_uploader(
         "Upload traffic image",
@@ -213,7 +221,10 @@ elif page == "Detection":
 
                 with original_col:
                     st.markdown("**Original Image**")
-                    st.image(image, use_container_width=True)
+                    st.image(
+                        image,
+                        use_container_width=True
+                    )
 
                 with result_col:
                     st.markdown("**AI Detection Results**")
@@ -235,6 +246,7 @@ elif page == "Detection":
                 for box in boxes:
                     class_id = int(box.cls[0])
                     class_name = model.names[class_id]
+
                     class_counts[class_name] = (
                         class_counts.get(class_name, 0) + 1
                     )
@@ -242,24 +254,46 @@ elif page == "Detection":
                 c1, c2 = st.columns(2)
 
                 with c1:
-                    st.metric("Total Detected Objects", len(boxes))
+                    st.metric(
+                        "Total Detected Objects",
+                        len(boxes)
+                    )
 
                 with c2:
                     avg_conf = (
-                        sum(float(box.conf[0]) for box in boxes) / len(boxes)
+                        sum(
+                            float(box.conf[0])
+                            for box in boxes
+                        ) / len(boxes)
                         if len(boxes) else 0
                     )
-                    st.metric("Average Confidence", f"{avg_conf:.1%}")
+
+                    st.metric(
+                        "Average Confidence",
+                        f"{avg_conf:.1%}"
+                    )
 
                 if class_counts:
+
                     st.markdown("**Detected Classes**")
-                    st.bar_chart(
-                        pd.DataFrame.from_dict(
-                            class_counts,
-                            orient="index",
-                            columns=["Count"]
-                        )
+
+                    # Matplotlib chart instead of st.bar_chart
+                    fig, ax = plt.subplots(figsize=(8, 4))
+
+                    ax.barh(
+                        list(class_counts.keys()),
+                        list(class_counts.values())
                     )
+
+                    ax.set_xlabel("Number of Objects")
+                    ax.set_ylabel("Detected Classes")
+                    ax.set_title("Detected Objects by Class")
+
+                    ax.invert_yaxis()
+                    fig.tight_layout()
+
+                    st.pyplot(fig)
+                    plt.close(fig)
 
                     st.markdown("**Detection Details**")
 
@@ -267,6 +301,7 @@ elif page == "Detection":
 
                     for box in boxes:
                         class_id = int(box.cls[0])
+
                         details.append({
                             "Object": model.names[class_id],
                             "Confidence": round(
