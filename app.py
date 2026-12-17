@@ -277,7 +277,7 @@ elif page == "Detection":
 
                     st.markdown("**Detected Classes**")
 
-                    # Matplotlib chart instead of st.bar_chart
+                    # Matplotlib Chart
                     fig, ax = plt.subplots(figsize=(8, 4))
 
                     ax.barh(
@@ -295,8 +295,7 @@ elif page == "Detection":
                     st.pyplot(fig)
                     plt.close(fig)
 
-                    st.markdown("**Detection Details**")
-
+                    # Detection Details
                     details = []
 
                     for box in boxes:
@@ -309,10 +308,48 @@ elif page == "Detection":
                             )
                         })
 
-                    st.dataframe(
-                        pd.DataFrame(details),
-                        use_container_width=True,
-                        hide_index=True
+                    st.markdown("### Detection Details")
+
+                    st.markdown("""
+                    <style>
+                    .detection-row {
+                        display: flex;
+                        justify-content: space-between;
+                        padding: 12px 16px;
+                        border-bottom: 1px solid #26364B;
+                        color: #E5E7EB;
+                    }
+
+                    .detection-header {
+                        display: flex;
+                        justify-content: space-between;
+                        padding: 12px 16px;
+                        background: #123E48;
+                        color: white;
+                        font-weight: bold;
+                        border-radius: 8px 8px 0 0;
+                    }
+                    </style>
+                    """, unsafe_allow_html=True)
+
+                    table_html = """
+                    <div class="detection-header">
+                        <span>Object</span>
+                        <span>Confidence</span>
+                    </div>
+                    """
+
+                    for item in details:
+                        table_html += f"""
+                        <div class="detection-row">
+                            <span>{item['Object']}</span>
+                            <span>{item['Confidence']:.1%}</span>
+                        </div>
+                        """
+
+                    st.markdown(
+                        table_html,
+                        unsafe_allow_html=True
                     )
 
                 else:
