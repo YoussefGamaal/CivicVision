@@ -1,7 +1,10 @@
+torch
+numpy==1.26.4
+matplotlib
+jupyter
 streamlit==1.41.1
-ultralytics
-opencv-python-headless
-numpy
+ultralytics==8.3.221
+opencv-python-headless==4.10.0.84
 pillow
 pandas
-typing_extensions>=4.12.2
+altair==5.5.0
