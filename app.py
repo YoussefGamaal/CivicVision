@@ -1,7 +1,6 @@
 import streamlit as st
 from ultralytics import YOLO
 from PIL import Image
-import pandas as pd
 import matplotlib.pyplot as plt
 
 st.set_page_config(
@@ -102,6 +101,24 @@ div.stButton > button:hover {
 }
 
 footer {visibility: hidden;}
+
+.detection-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #26364B;
+    color: #E5E7EB;
+}
+
+.detection-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #123E48;
+    color: white;
+    font-weight: bold;
+    border-radius: 8px 8px 0 0;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -194,11 +211,6 @@ elif page == "Detection":
         type=["jpg", "jpeg", "png"]
     )
 
-    confidence = st.slider(
-        "Confidence Threshold",
-        0.10, 1.00, 0.25, 0.05
-    )
-
     if uploaded_file:
 
         image = Image.open(uploaded_file).convert("RGB")
@@ -207,9 +219,10 @@ elif page == "Detection":
 
             with st.spinner("Analyzing image..."):
 
+                # Original YOLO detection settings
                 results = model.predict(
                     image,
-                    conf=confidence
+                    conf=0.25
                 )
 
                 result = results[0]
@@ -277,7 +290,6 @@ elif page == "Detection":
 
                     st.markdown("**Detected Classes**")
 
-                    # Matplotlib Chart
                     fig, ax = plt.subplots(figsize=(8, 4))
 
                     ax.barh(
@@ -295,7 +307,6 @@ elif page == "Detection":
                     st.pyplot(fig)
                     plt.close(fig)
 
-                    # Detection Details
                     details = []
 
                     for box in boxes:
@@ -303,34 +314,10 @@ elif page == "Detection":
 
                         details.append({
                             "Object": model.names[class_id],
-                            "Confidence": round(
-                                float(box.conf[0]), 3
-                            )
+                            "Confidence": float(box.conf[0])
                         })
 
                     st.markdown("### Detection Details")
-
-                    st.markdown("""
-                    <style>
-                    .detection-row {
-                        display: flex;
-                        justify-content: space-between;
-                        padding: 12px 16px;
-                        border-bottom: 1px solid #26364B;
-                        color: #E5E7EB;
-                    }
-
-                    .detection-header {
-                        display: flex;
-                        justify-content: space-between;
-                        padding: 12px 16px;
-                        background: #123E48;
-                        color: white;
-                        font-weight: bold;
-                        border-radius: 8px 8px 0 0;
-                    }
-                    </style>
-                    """, unsafe_allow_html=True)
 
                     table_html = """
                     <div class="detection-header">
