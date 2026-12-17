@@ -101,24 +101,6 @@ div.stButton > button:hover {
 }
 
 footer {visibility: hidden;}
-
-.detection-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid #26364B;
-    color: #E5E7EB;
-}
-
-.detection-header {
-    display: flex;
-    justify-content: space-between;
-    padding: 12px 16px;
-    background: #123E48;
-    color: white;
-    font-weight: bold;
-    border-radius: 8px 8px 0 0;
-}
 </style>
 """, unsafe_allow_html=True)
 
@@ -219,7 +201,6 @@ elif page == "Detection":
 
             with st.spinner("Analyzing image..."):
 
-                # Temporary detection test
                 results = model.predict(
                     image,
                     conf=0.05,
@@ -320,27 +301,34 @@ elif page == "Detection":
                             "Confidence": float(box.conf[0])
                         })
 
+                    # Detection Details
                     st.markdown("### Detection Details")
 
-                    table_html = """
-                    <div class="detection-header">
-                        <span>Object</span>
-                        <span>Confidence</span>
-                    </div>
-                    """
+                    header_col1, header_col2 = st.columns([2, 1])
+
+                    with header_col1:
+                        st.markdown("**Object**")
+
+                    with header_col2:
+                        st.markdown("**Confidence**")
+
+                    st.divider()
 
                     for item in details:
-                        table_html += f"""
-                        <div class="detection-row">
-                            <span>{item['Object']}</span>
-                            <span>{item['Confidence']:.1%}</span>
-                        </div>
-                        """
 
-                    st.markdown(
-                        table_html,
-                        unsafe_allow_html=True
-                    )
+                        col1, col2 = st.columns([2, 1])
+
+                        with col1:
+                            st.write(
+                                f"🚗 {item['Object'].capitalize()}"
+                            )
+
+                        with col2:
+                            st.write(
+                                f"{item['Confidence']:.1%}"
+                            )
+
+                        st.divider()
 
                 else:
                     st.warning("No objects detected.")
