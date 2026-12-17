@@ -2,6 +2,9 @@ import streamlit as st
 from ultralytics import YOLO
 from PIL import Image
 import matplotlib.pyplot as plt
+import cv2
+import tempfile
+import os
 
 st.set_page_config(
     page_title="CivicVision | AI Traffic Intelligence",
@@ -12,94 +15,31 @@ st.set_page_config(
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif;
-}
-
-.stApp {
-    background: #0B1220;
-    color: #E5E7EB;
-}
-
-.block-container {
-    padding: 2rem 3rem;
-    max-width: 1450px;
-}
-
+html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+.stApp { background: #0B1220; color: #E5E7EB; }
+.block-container { padding: 2rem 3rem; max-width: 1450px; }
 header {visibility: hidden;}
-
 .hero {
     background: linear-gradient(120deg, #142B42, #123E48);
-    padding: 30px;
-    border-radius: 18px;
-    border: 1px solid #24596A;
-    margin-bottom: 25px;
+    padding: 30px; border-radius: 18px;
+    border: 1px solid #24596A; margin-bottom: 25px;
 }
-
-.hero h1 {
-    color: #FFFFFF;
-    font-size: 36px;
-    font-weight: 800;
-    margin-bottom: 5px;
-}
-
-.hero p {
-    color: #9DBAC6;
-    font-size: 15px;
-}
-
+.hero h1 { color: #FFFFFF; font-size: 36px; font-weight: 800; margin-bottom: 5px; }
+.hero p { color: #9DBAC6; font-size: 15px; }
 .metric-card {
-    background: #151F30;
-    border: 1px solid #26364B;
-    border-radius: 14px;
-    padding: 20px;
-    margin-bottom: 15px;
+    background: #151F30; border: 1px solid #26364B;
+    border-radius: 14px; padding: 20px; margin-bottom: 15px;
 }
-
-.metric-label {
-    color: #94A3B8;
-    font-size: 13px;
-}
-
-.metric-value {
-    color: #2DD4BF;
-    font-size: 29px;
-    font-weight: 800;
-    margin-top: 8px;
-}
-
-.section-title {
-    color: #F1F5F9;
-    font-size: 20px;
-    font-weight: 700;
-    margin: 25px 0 15px 0;
-}
-
+.metric-label { color: #94A3B8; font-size: 13px; }
+.metric-value { color: #2DD4BF; font-size: 29px; font-weight: 800; margin-top: 8px; }
+.section-title { color: #F1F5F9; font-size: 20px; font-weight: 700; margin: 25px 0 15px 0; }
 div.stButton > button {
-    background: #0D9488;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-weight: 700;
-    height: 45px;
-    width: 100%;
+    background: #0D9488; color: white; border: none;
+    border-radius: 9px; font-weight: 700; height: 45px; width: 100%;
 }
-
-div.stButton > button:hover {
-    background: #14B8A6;
-    color: white;
-}
-
-[data-testid="stSidebar"] {
-    background: #101A2A;
-}
-
-[data-testid="stFileUploader"] {
-    background: #151F30;
-    border-radius: 12px;
-}
-
+div.stButton > button:hover { background: #14B8A6; color: white; }
+[data-testid="stSidebar"] { background: #101A2A; }
+[data-testid="stFileUploader"] { background: #151F30; border-radius: 12px; }
 footer {visibility: hidden;}
 </style>
 """, unsafe_allow_html=True)
@@ -113,7 +53,111 @@ def load_model():
 model = load_model()
 
 
+def show_analytics(results_list):
+
+    class_counts = {}
+    confidences = []
+    details = []
+
+    for result in results_list:
+        for box in result.boxes:
+
+            class_id = int(box.cls[0])
+            class_name = model.names[class_id]
+            confidence = float(box.conf[0])
+
+            class_counts[class_name] = (
+                class_counts.get(class_name, 0) + 1
+            )
+
+            confidences.append(confidence)
+
+            details.append({
+                "Object": class_name,
+                "Confidence": confidence
+            })
+
+    st.markdown(
+        '<div class="section-title">Detection Analytics</div>',
+        unsafe_allow_html=True
+    )
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        st.metric("Total Detected Objects", len(details))
+
+    with c2:
+        avg_conf = (
+            sum(confidences) / len(confidences)
+            if confidences else 0
+        )
+
+        st.metric(
+            "Average Confidence",
+            f"{avg_conf:.1%}"
+        )
+
+    if class_counts:
+
+        st.markdown("**Detected Classes**")
+
+        fig, ax = plt.subplots(figsize=(8, 4))
+
+        ax.barh(
+            list(class_counts.keys()),
+            list(class_counts.values())
+        )
+
+        ax.set_xlabel("Number of Detections")
+        ax.set_ylabel("Detected Classes")
+        ax.set_title("Detected Objects by Class")
+
+        ax.invert_yaxis()
+        fig.tight_layout()
+
+        st.pyplot(fig)
+        plt.close(fig)
+
+        st.markdown("### Detection Details")
+
+        header_col1, header_col2 = st.columns([2, 1])
+
+        with header_col1:
+            st.markdown("**Object**")
+
+        with header_col2:
+            st.markdown("**Confidence**")
+
+        st.divider()
+
+        for item in details[:100]:
+
+            col1, col2 = st.columns([2, 1])
+
+            with col1:
+                st.write(
+                    f"🚗 {item['Object'].capitalize()}"
+                )
+
+            with col2:
+                st.write(
+                    f"{item['Confidence']:.1%}"
+                )
+
+            st.divider()
+
+        if len(details) > 100:
+            st.caption(
+                "Showing the first 100 detections in the details list."
+            )
+
+    else:
+        st.warning("No objects detected.")
+
+
 with st.sidebar:
+
     st.markdown("## 🚦 CivicVision")
     st.caption("AI Traffic Intelligence")
     st.divider()
@@ -124,6 +168,7 @@ with st.sidebar:
     )
 
     st.divider()
+
     st.markdown("### SYSTEM STATUS")
     st.success("Detection Engine Ready")
     st.caption("YOLO26s | Computer Vision")
@@ -150,11 +195,16 @@ if page == "Dashboard":
     cards = [
         ("AI ENGINE", "YOLO26s"),
         ("TASK", "Object Detection"),
-        ("INPUT", "Image Analysis")
+        ("INPUT", "Image & Video")
     ]
 
-    for col, (label, value) in zip([col1, col2, col3], cards):
+    for col, (label, value) in zip(
+        [col1, col2, col3],
+        cards
+    ):
+
         with col:
+
             st.markdown(f"""
             <div class="metric-card">
                 <div class="metric-label">{label}</div>
@@ -178,157 +228,301 @@ if page == "Dashboard":
     - 🚶 Pedestrians
     """)
 
-    st.info("Navigate to Detection to analyze an image.")
+    st.info(
+        "Navigate to Detection to analyze an image or video."
+    )
 
 
 elif page == "Detection":
 
     st.markdown(
-        '<div class="section-title">Image Detection</div>',
+        '<div class="section-title">Traffic Detection</div>',
         unsafe_allow_html=True
     )
 
-    uploaded_file = st.file_uploader(
-        "Upload traffic image",
-        type=["jpg", "jpeg", "png"]
+    input_type = st.radio(
+        "Choose input type",
+        ["Image", "Video"],
+        horizontal=True
     )
 
-    if uploaded_file:
+    # ================= IMAGE DETECTION =================
 
-        image = Image.open(uploaded_file).convert("RGB")
+    if input_type == "Image":
 
-        if st.button("⚡ RUN AI DETECTION"):
+        uploaded_file = st.file_uploader(
+            "Upload traffic image",
+            type=["jpg", "jpeg", "png"],
+            key="image_uploader"
+        )
 
-            with st.spinner("Analyzing image..."):
+        if uploaded_file:
 
-                results = model.predict(
-                    image,
-                    conf=0.05,
-                    imgsz=640,
-                    iou=0.7,
-                    verbose=True
-                )
+            image = Image.open(
+                uploaded_file
+            ).convert("RGB")
 
-                result = results[0]
-                result_image = result.plot()
+            if st.button(
+                "⚡ RUN AI DETECTION",
+                key="run_image_detection"
+            ):
 
-                st.success("Detection Completed Successfully!")
+                with st.spinner("Analyzing image..."):
 
-                original_col, result_col = st.columns(2)
-
-                with original_col:
-                    st.markdown("**Original Image**")
-                    st.image(
+                    results = model.predict(
                         image,
-                        use_container_width=True
+                        conf=0.05,
+                        imgsz=640,
+                        iou=0.7,
+                        verbose=True
                     )
 
-                with result_col:
-                    st.markdown("**AI Detection Results**")
-                    st.image(
-                        result_image,
-                        channels="BGR",
-                        use_container_width=True
+                    result = results[0]
+                    result_image = result.plot()
+
+                    st.success(
+                        "Detection Completed Successfully!"
                     )
 
-                boxes = result.boxes
+                    original_col, result_col = st.columns(2)
 
-                st.markdown(
-                    '<div class="section-title">Detection Analytics</div>',
-                    unsafe_allow_html=True
-                )
+                    with original_col:
 
-                class_counts = {}
+                        st.markdown("**Original Image**")
 
-                for box in boxes:
-                    class_id = int(box.cls[0])
-                    class_name = model.names[class_id]
+                        st.image(
+                            image,
+                            use_container_width=True
+                        )
 
-                    class_counts[class_name] = (
-                        class_counts.get(class_name, 0) + 1
-                    )
+                    with result_col:
 
-                c1, c2 = st.columns(2)
+                        st.markdown("**AI Detection Results**")
 
-                with c1:
-                    st.metric(
-                        "Total Detected Objects",
-                        len(boxes)
-                    )
+                        st.image(
+                            result_image,
+                            channels="BGR",
+                            use_container_width=True
+                        )
 
-                with c2:
-                    avg_conf = (
-                        sum(
-                            float(box.conf[0])
-                            for box in boxes
-                        ) / len(boxes)
-                        if len(boxes) else 0
-                    )
+                    show_analytics(results)
 
-                    st.metric(
-                        "Average Confidence",
-                        f"{avg_conf:.1%}"
-                    )
+    # ================= VIDEO DETECTION =================
 
-                if class_counts:
+    else:
 
-                    st.markdown("**Detected Classes**")
+        uploaded_video = st.file_uploader(
+            "Upload traffic video",
+            type=["mp4", "mov", "avi", "mkv"],
+            key="video_uploader",
+            help="For the best experience, start with a short MP4 video."
+        )
 
-                    fig, ax = plt.subplots(figsize=(8, 4))
+        if uploaded_video:
 
-                    ax.barh(
-                        list(class_counts.keys()),
-                        list(class_counts.values())
-                    )
+            st.video(uploaded_video)
 
-                    ax.set_xlabel("Number of Objects")
-                    ax.set_ylabel("Detected Classes")
-                    ax.set_title("Detected Objects by Class")
+            if st.button(
+                "⚡ RUN VIDEO DETECTION",
+                key="run_video_detection"
+            ):
 
-                    ax.invert_yaxis()
-                    fig.tight_layout()
+                input_path = None
+                output_path = None
+                cap = None
 
-                    st.pyplot(fig)
-                    plt.close(fig)
+                try:
 
-                    details = []
+                    with tempfile.NamedTemporaryFile(
+                        delete=False,
+                        suffix=".mp4"
+                    ) as input_temp:
 
-                    for box in boxes:
-                        class_id = int(box.cls[0])
+                        input_temp.write(
+                            uploaded_video.getbuffer()
+                        )
 
-                        details.append({
-                            "Object": model.names[class_id],
-                            "Confidence": float(box.conf[0])
-                        })
+                        input_path = input_temp.name
 
-                    # Detection Details
-                    st.markdown("### Detection Details")
+                    cap = cv2.VideoCapture(input_path)
 
-                    header_col1, header_col2 = st.columns([2, 1])
+                    if not cap.isOpened():
 
-                    with header_col1:
-                        st.markdown("**Object**")
+                        st.error(
+                            "Could not open this video. Please try another MP4 file."
+                        )
 
-                    with header_col2:
-                        st.markdown("**Confidence**")
+                    else:
 
-                    st.divider()
+                        fps = cap.get(
+                            cv2.CAP_PROP_FPS
+                        )
 
-                    for item in details:
+                        fps = fps if fps and fps > 0 else 25.0
 
-                        col1, col2 = st.columns([2, 1])
+                        width = int(
+                            cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+                        )
 
-                        with col1:
-                            st.write(
-                                f"🚗 {item['Object'].capitalize()}"
+                        height = int(
+                            cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+                        )
+
+                        total_frames = int(
+                            cap.get(cv2.CAP_PROP_FRAME_COUNT)
+                        )
+
+                        if width <= 0 or height <= 0:
+
+                            st.error(
+                                "The uploaded video has invalid dimensions."
                             )
 
-                        with col2:
-                            st.write(
-                                f"{item['Confidence']:.1%}"
+                        else:
+
+                            with tempfile.NamedTemporaryFile(
+                                delete=False,
+                                suffix=".mp4"
+                            ) as output_temp:
+
+                                output_path = output_temp.name
+
+                            fourcc = cv2.VideoWriter_fourcc(
+                                *"mp4v"
                             )
 
-                        st.divider()
+                            writer = cv2.VideoWriter(
+                                output_path,
+                                fourcc,
+                                fps,
+                                (width, height)
+                            )
 
-                else:
-                    st.warning("No objects detected.")
+                            if not writer.isOpened():
+
+                                st.error(
+                                    "Could not create the output video."
+                                )
+
+                            else:
+
+                                progress = st.progress(0)
+                                status = st.empty()
+                                processed_results = []
+                                frame_index = 0
+                                preview = st.empty()
+
+                                while True:
+
+                                    success, frame = cap.read()
+
+                                    if not success:
+                                        break
+
+                                    prediction = model.predict(
+                                        frame,
+                                        conf=0.05,
+                                        imgsz=640,
+                                        iou=0.7,
+                                        verbose=False
+                                    )[0]
+
+                                    annotated_frame = prediction.plot()
+
+                                    writer.write(
+                                        annotated_frame
+                                    )
+
+                                    processed_results.append(
+                                        prediction
+                                    )
+
+                                    frame_index += 1
+
+                                    if frame_index % 5 == 0:
+
+                                        preview.image(
+                                            cv2.cvtColor(
+                                                annotated_frame,
+                                                cv2.COLOR_BGR2RGB
+                                            ),
+                                            caption="Live detection preview",
+                                            use_container_width=True
+                                        )
+
+                                    if total_frames > 0:
+
+                                        progress.progress(
+                                            min(
+                                                frame_index / total_frames,
+                                                1.0
+                                            )
+                                        )
+
+                                    status.write(
+                                        f"Processing frame {frame_index}"
+                                        + (
+                                            f" of {total_frames}"
+                                            if total_frames > 0
+                                            else ""
+                                        )
+                                    )
+
+                                writer.release()
+                                cap.release()
+                                cap = None
+
+                                progress.progress(1.0)
+
+                                if frame_index == 0:
+
+                                    st.error(
+                                        "No readable frames were found in this video."
+                                    )
+
+                                else:
+
+                                    st.success(
+                                        f"Video detection completed! Processed {frame_index} frames."
+                                    )
+
+                                    st.markdown(
+                                        "### Processed Video"
+                                    )
+
+                                    with open(
+                                        output_path,
+                                        "rb"
+                                    ) as video_file:
+
+                                        video_bytes = video_file.read()
+
+                                    st.video(video_bytes)
+
+                                    st.download_button(
+                                        "⬇️ Download Processed Video",
+                                        data=video_bytes,
+                                        file_name="civicvision_detected_video.mp4",
+                                        mime="video/mp4"
+                                    )
+
+                                    show_analytics(
+                                        processed_results
+                                    )
+
+                except Exception as error:
+
+                    st.error(
+                        f"Video processing failed: {error}"
+                    )
+
+                finally:
+
+                    if cap is not None:
+                        cap.release()
+
+                    if input_path and os.path.exists(input_path):
+                        os.remove(input_path)
+
+                    if output_path and os.path.exists(output_path):
+                        os.remove(output_path)
