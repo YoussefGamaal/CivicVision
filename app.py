@@ -222,7 +222,7 @@ elif page == "Detection":
                 # Temporary detection test
                 results = model.predict(
                     image,
-                    conf=0.05,
+                    conf=0.10,
                     imgsz=640,
                     iou=0.7,
                     verbose=True
